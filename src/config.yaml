@@ -1,0 +1,192 @@
+# Configuration pour la génération de données synthétiques
+# Démo Microsoft Fabric - Production Automobile + Maintenance
+
+# Seed pour la reproductibilité
+seed: 42
+
+# Période de génération (ISO 8601)
+date_range:
+  start: "2025-11-01"  # 60 jours de production
+  end: "2025-12-31"
+
+# Volumes de données
+volumes:
+  plants: 2
+  lines: 4  # 2 lignes par usine
+  stations: 40  # 10 stations par ligne
+  assets: 120  # 3 assets par station en moyenne
+  shifts_per_day: 3
+  technicians: 30
+  products: 15  # Modèles de voitures
+  production_orders: 1500
+  production_batches: 4000
+  station_events: 400000  # ~100 events par batch
+  quality_checks: 25000
+  downtime_events: 3000
+  work_orders: 2000
+  maintenance_actions: 5000
+  spare_parts: 200
+
+# Paramètres métier
+business_params:
+  # Production
+  production:
+    target_cycle_time_sec: 45  # Temps de cycle cible par station
+    cycle_time_std_dev: 8
+    target_units_per_shift: 180
+    scrap_rate_baseline: 0.02  # 2% taux de rebut baseline
+    rework_rate_baseline: 0.05  # 5% taux de reprise baseline
+    
+  # Criticité des assets
+  assets:
+    criticality_distribution:
+      critical: 0.15  # 15% assets critiques
+      high: 0.25
+      medium: 0.40
+      low: 0.20
+    
+    # Impact de la criticité sur les temps d'intervention
+    criticality_mttr_multiplier:
+      critical: 0.5  # Réparation plus rapide (prioritaire)
+      high: 0.7
+      medium: 1.0
+      low: 1.5
+  
+  # Downtime
+  downtime:
+    # Répartition des causes d'arrêt (en %)
+    reason_codes:
+      mechanical_failure: 25
+      electrical_failure: 15
+      hydraulic_leak: 10
+      sensor_fault: 12
+      software_error: 8
+      tool_wear: 15
+      material_jam: 10
+      other: 5
+    
+    # Durée moyenne d'arrêt par cause (minutes)
+    avg_duration_min:
+      mechanical_failure: 180
+      electrical_failure: 120
+      hydraulic_leak: 90
+      sensor_fault: 45
+      software_error: 30
+      tool_wear: 60
+      material_jam: 25
+      other: 40
+    
+    # Probabilité qu'un arrêt soit planifié vs non planifié
+    planned_probability: 0.25
+  
+  # Qualité
+  quality:
+    # Codes de défaut (répartition %)
+    defect_codes:
+      paint_defect: 30
+      dimensional: 20
+      assembly_gap: 15
+      welding_defect: 12
+      electrical_test_fail: 10
+      leak_test_fail: 8
+      other: 5
+    
+    # Sévérité
+    severity_distribution:
+      critical: 0.05
+      major: 0.15
+      minor: 0.50
+      cosmetic: 0.30
+  
+  # Maintenance
+  maintenance:
+    # Priorité des WO
+    priority_distribution:
+      emergency: 0.10
+      urgent: 0.25
+      normal: 0.50
+      low: 0.15
+    
+    # Modes de panne (failure modes)
+    failure_modes:
+      bearing_wear: 20
+      belt_breakage: 15
+      motor_overload: 12
+      pneumatic_leak: 10
+      hydraulic_failure: 10
+      electrical_short: 8
+      sensor_drift: 8
+      lubrication_issue: 7
+      other: 10
+    
+    # Types d'action de maintenance
+    action_types:
+      replace_part: 40
+      repair: 25
+      adjust: 15
+      lubricate: 10
+      clean: 5
+      calibrate: 5
+    
+    # Durée moyenne des actions (minutes)
+    avg_action_duration:
+      replace_part: 90
+      repair: 120
+      adjust: 30
+      lubricate: 15
+      clean: 20
+      calibrate: 45
+    
+    # Taux de résolution du premier coup
+    first_time_fix_rate: 0.75
+  
+  # Rapports d'intervention
+  reports:
+    language: "fr"
+    avg_sections: 6  # Nombre de sections dans le rapport
+    include_fake_contact: true  # Inclure faux téléphone/email pour démo
+    contact_probability: 0.15
+
+# Mapping pièces détachées ↔ failure modes (pour cohérence)
+spare_parts_mapping:
+  bearing_wear: ["bearing_6205", "bearing_6305", "grease_lithium"]
+  belt_breakage: ["belt_v_std", "belt_poly_hd", "tensioner"]
+  motor_overload: ["motor_3kw", "motor_5kw", "capacitor_450v"]
+  pneumatic_leak: ["seal_pneumatic", "valve_solenoid", "tubing_6mm"]
+  hydraulic_failure: ["pump_hydraulic", "seal_hydraulic", "oil_iso46"]
+  electrical_short: ["relay_24v", "contactor_40a", "wire_harness"]
+  sensor_drift: ["sensor_proximity", "sensor_photoelectric", "cable_m12"]
+  lubrication_issue: ["oil_iso46", "grease_lithium", "filter_oil"]
+
+# Stations avec criticité spécifique (optionnel, pour générer patterns)
+critical_stations:
+  - name: "Welding_Station_01"
+    failure_mode: "electrical_short"
+    frequency_multiplier: 3.0
+  - name: "Paint_Booth_02"
+    failure_mode: "pneumatic_leak"
+    frequency_multiplier: 2.5
+  - name: "Assembly_Robot_05"
+    failure_mode: "sensor_drift"
+    frequency_multiplier: 2.0
+
+# Format de sortie
+output:
+  encoding: "utf-8"
+  csv_separator: ","
+  date_format: "%Y-%m-%d %H:%M:%S"
+  decimal_separator: "."
+
+# Chemins de sortie (relatifs au root du projet)
+paths:
+  output_base: "data/raw"
+  production: "data/raw/production"
+  maintenance: "data/raw/maintenance"
+  reports: "data/raw/maintenance/reports_txt"
+
+# Coûts (pour calculs métier)
+costs:
+  downtime_cost_per_minute: 500  # EUR/min de downtime non planifié
+  scrap_cost_per_unit: 8000  # EUR par voiture mise au rebut
+  rework_cost_per_unit: 2000  # EUR par voiture en reprise
+  avg_labor_cost_per_hour: 60  # EUR/h technicien
