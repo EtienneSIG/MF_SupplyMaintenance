@@ -160,6 +160,8 @@ Voir [`docs/questions_demo.md`](docs/questions_demo.md) pour 15 questions.
 
 | Document | Description |
 |----------|-------------|
+| [`docs/dax_measures.md`](docs/dax_measures.md) | **NOUVEAU** - 40+ mesures DAX validées et testées |
+| [`src/validate_schema.py`](src/validate_schema.py) | **NOUVEAU** - Script de validation des schémas et colonnes |
 | [`docs/schema.md`](docs/schema.md) | Dictionnaire de données (16 tables, PK/FK, formules OEE) |
 | [`docs/demo_story.md`](docs/demo_story.md) | Scénario narratif ("La Panne Récurrente") |
 | [`docs/questions_demo.md`](docs/questions_demo.md) | 15 questions Data Agent (OEE, MTTR, coûts) |
@@ -348,3 +350,4 @@ MIT License - Utilisation libre pour démos, formations, POCs.
 **Durée préparation** : 1-2 heures  
 **Durée présentation** : 20-30 minutes  
 **Wow factor** : 🔥🔥🔥
+
