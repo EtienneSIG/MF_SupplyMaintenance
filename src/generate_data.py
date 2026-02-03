@@ -262,6 +262,9 @@ class AutoProductionDataGenerator:
             planned_start = self.random_date(self.start_date, self.end_date - timedelta(days=2))
             planned_qty = random.randint(50, 200)
             
+            # Convertir numpy.int64 en int pour timedelta
+            hours_needed = int(product.avg_production_time_min // 60 * planned_qty // 50)
+            
             order = {
                 'order_id': f'ORD_{i+1:06d}',
                 'plant_id': line.plant_id,  # Dérivé de line_id
@@ -269,7 +272,7 @@ class AutoProductionDataGenerator:
                 'product_id': product.product_id,
                 'planned_qty': planned_qty,
                 'planned_start': planned_start.strftime(self.config['output']['date_format']),
-                'planned_end': (planned_start + timedelta(hours=product.avg_production_time_min // 60 * planned_qty // 50)).strftime(self.config['output']['date_format']),
+                'planned_end': (planned_start + timedelta(hours=hours_needed)).strftime(self.config['output']['date_format']),
                 'status': random.choice(['completed', 'in_progress', 'planned']),
                 'priority': random.choice(['normal', 'high', 'urgent'])
             }
@@ -924,51 +927,51 @@ class AutoProductionDataGenerator:
         
         # ===== MASTER DATA =====
         plants_df = self.generate_plants()
-        self.save_csv(plants_df, 'plants.csv', self.production_path)
+        self.save_csv(plants_df, 'dim_plants.csv', self.production_path)
         
         lines_df = self.generate_lines(plants_df)
-        self.save_csv(lines_df, 'lines.csv', self.production_path)
+        self.save_csv(lines_df, 'dim_lines.csv', self.production_path)
         
         stations_df = self.generate_stations(lines_df)
-        self.save_csv(stations_df, 'stations.csv', self.production_path)
+        self.save_csv(stations_df, 'dim_stations.csv', self.production_path)
         
         assets_df = self.generate_assets(stations_df)
-        self.save_csv(assets_df, 'assets.csv', self.production_path)
+        self.save_csv(assets_df, 'dim_assets.csv', self.production_path)
         
         shifts_df = self.generate_shifts()
-        self.save_csv(shifts_df, 'shifts.csv', self.production_path)
+        self.save_csv(shifts_df, 'dim_shifts.csv', self.production_path)
         
         products_df = self.generate_products()
-        self.save_csv(products_df, 'products.csv', self.production_path)
+        self.save_csv(products_df, 'dim_products.csv', self.production_path)
         
         # ===== PRODUCTION DATA =====
         orders_df = self.generate_production_orders(plants_df, lines_df, products_df)
-        self.save_csv(orders_df, 'production_orders.csv', self.production_path)
+        self.save_csv(orders_df, 'fact_production_orders.csv', self.production_path)
         
         batches_df = self.generate_production_batches(orders_df)
-        self.save_csv(batches_df, 'production_batches.csv', self.production_path)
+        self.save_csv(batches_df, 'fact_production_batches.csv', self.production_path)
         
         station_events_df = self.generate_station_events(batches_df, stations_df)
-        self.save_csv(station_events_df, 'station_events.csv', self.production_path)
+        self.save_csv(station_events_df, 'fact_station_events.csv', self.production_path)
         
         quality_checks_df = self.generate_quality_checks(batches_df)
-        self.save_csv(quality_checks_df, 'quality_checks.csv', self.production_path)
+        self.save_csv(quality_checks_df, 'fact_quality_checks.csv', self.production_path)
         
         downtime_events_df = self.generate_downtime_events(assets_df, batches_df)
-        self.save_csv(downtime_events_df, 'downtime_events.csv', self.production_path)
+        self.save_csv(downtime_events_df, 'fact_downtime_events.csv', self.production_path)
         
         # ===== MAINTENANCE DATA =====
         technicians_df = self.generate_technicians()
-        self.save_csv(technicians_df, 'technicians.csv', self.maintenance_path)
+        self.save_csv(technicians_df, 'dim_technicians.csv', self.maintenance_path)
         
         spare_parts_df = self.generate_spare_parts()
-        self.save_csv(spare_parts_df, 'spare_parts.csv', self.maintenance_path)
+        self.save_csv(spare_parts_df, 'dim_spare_parts.csv', self.maintenance_path)
         
         work_orders_df, report_metadata = self.generate_work_orders(assets_df, plants_df)
-        self.save_csv(work_orders_df, 'work_orders.csv', self.maintenance_path)
+        self.save_csv(work_orders_df, 'fact_work_orders.csv', self.maintenance_path)
         
         maintenance_actions_df = self.generate_maintenance_actions(work_orders_df, spare_parts_df)
-        self.save_csv(maintenance_actions_df, 'maintenance_actions.csv', self.maintenance_path)
+        self.save_csv(maintenance_actions_df, 'fact_maintenance_actions.csv', self.maintenance_path)
         
         # ===== RAPPORTS D'INTERVENTION =====
         self.generate_maintenance_reports(report_metadata)
