@@ -23,15 +23,15 @@ Ce fichier contient toutes les mesures DAX testées et validées pour le semanti
 ## Relations Clés
 
 ```
-plants[plant_id] 1 ----→ * lines[plant_id]
-lines[line_id] 1 ----→ * stations[line_id]
-stations[station_id] 1 ----→ * assets[station_id]
-assets[asset_id] 1 ----→ * downtime_events[asset_id]
-assets[asset_id] 1 ----→ * work_orders[asset_id]
-production_batches[batch_id] 1 ----→ * station_events[batch_id]
-production_batches[batch_id] 1 ----→ * quality_checks[batch_id]
-work_orders[work_order_id] 1 ----→ * maintenance_actions[work_order_id]
-technicians[technician_id] 1 ----→ * work_orders[technician_id]
+dim_plants[plant_id] 1 ----→ * dim_lines[plant_id]
+dim_lines[line_id] 1 ----→ * dim_stations[line_id]
+dim_stations[station_id] 1 ----→ * dim_assets[station_id]
+dim_assets[asset_id] 1 ----→ * fact_downtime_events[asset_id]
+dim_assets[asset_id] 1 ----→ * fact_work_orders[asset_id]
+fact_production_batches[batch_id] 1 ----→ * fact_station_events[batch_id]
+fact_production_batches[batch_id] 1 ----→ * fact_quality_checks[batch_id]
+fact_work_orders[work_order_id] 1 ----→ * fact_maintenance_actions[work_order_id]
+dim_technicians[technician_id] 1 ----→ * fact_work_orders[technician_id]
 ```
 
 ---
@@ -95,8 +95,8 @@ Taux de qualité (pièces bonnes).
 
 ```dax
 Quality = 
-VAR GoodQty = SUM(production_batches[good_qty])
-VAR TotalQty = SUM(production_batches[produced_qty])
+VAR GoodQty = SUM(fact_production_batches[good_qty])
+VAR TotalQty = SUM(fact_production_batches[produced_qty])
 RETURN
     DIVIDE(GoodQty, TotalQty, 0)
 ```
@@ -113,7 +113,7 @@ Temps de production planifié.
 
 ```dax
 Planned Production Time = 
-SUM(production_batches[planned_duration_min])
+SUM(fact_production_batches[planned_duration_min])
 ```
 
 **Format:** Minutes
@@ -127,7 +127,7 @@ Temps d'arrêt total.
 
 ```dax
 Total Downtime = 
-SUM(downtime_events[duration_min])
+SUM(fact_downtime_events[duration_min])
 ```
 
 **Format:** Minutes
@@ -143,7 +143,7 @@ Temps de cycle idéal total.
 Total Ideal Cycle Time = 
 SUMX(
     production_batches,
-    production_batches[produced_qty] * RELATED(products[ideal_cycle_time_sec]) / 60
+    fact_production_batches[produced_qty] * RELATED(dim_products[ideal_cycle_time_sec]) / 60
 )
 ```
 
@@ -158,7 +158,7 @@ Temps de cycle réel total.
 
 ```dax
 Total Actual Cycle Time = 
-SUM(production_batches[actual_duration_min])
+SUM(fact_production_batches[actual_duration_min])
 ```
 
 **Format:** Minutes
@@ -174,7 +174,7 @@ Quantité totale produite.
 
 ```dax
 Total Produced Qty = 
-SUM(production_batches[produced_qty])
+SUM(fact_production_batches[produced_qty])
 ```
 
 **Format:** Nombre entier (unités)
@@ -188,7 +188,7 @@ Quantité conforme.
 
 ```dax
 Total Good Qty = 
-SUM(production_batches[good_qty])
+SUM(fact_production_batches[good_qty])
 ```
 
 **Format:** Nombre entier (unités)
@@ -202,7 +202,7 @@ Quantité en rebut.
 
 ```dax
 Total Scrap Qty = 
-SUM(production_batches[scrap_qty])
+SUM(fact_production_batches[scrap_qty])
 ```
 
 **Format:** Nombre entier (unités)
@@ -216,7 +216,7 @@ Quantité retravaillée.
 
 ```dax
 Total Rework Qty = 
-SUM(production_batches[rework_qty])
+SUM(fact_production_batches[rework_qty])
 ```
 
 **Format:** Nombre entier (unités)
@@ -230,8 +230,8 @@ Taux de rebut.
 
 ```dax
 Scrap Rate = 
-VAR Scrap = SUM(production_batches[scrap_qty])
-VAR Total = SUM(production_batches[produced_qty])
+VAR Scrap = SUM(fact_production_batches[scrap_qty])
+VAR Total = SUM(fact_production_batches[produced_qty])
 RETURN
     DIVIDE(Scrap, Total, 0)
 ```
@@ -248,8 +248,8 @@ Taux de retravail.
 
 ```dax
 Rework Rate = 
-VAR Rework = SUM(production_batches[rework_qty])
-VAR Total = SUM(production_batches[produced_qty])
+VAR Rework = SUM(fact_production_batches[rework_qty])
+VAR Total = SUM(fact_production_batches[produced_qty])
 RETURN
     DIVIDE(Rework, Total, 0)
 ```
@@ -266,8 +266,8 @@ Rendement au premier passage.
 
 ```dax
 First Pass Yield = 
-VAR Good = SUM(production_batches[good_qty])
-VAR Total = SUM(production_batches[produced_qty])
+VAR Good = SUM(fact_production_batches[good_qty])
+VAR Total = SUM(fact_production_batches[produced_qty])
 RETURN
     DIVIDE(Good, Total, 0)
 ```
@@ -286,7 +286,7 @@ Temps moyen de réparation.
 
 ```dax
 MTTR = 
-VAR TotalRepairTime = SUM(work_orders[repair_duration_min])
+VAR TotalRepairTime = SUM(fact_work_orders[repair_duration_min])
 VAR Failures = COUNTROWS(work_orders)
 RETURN
     DIVIDE(TotalRepairTime, Failures, BLANK())
@@ -338,7 +338,7 @@ Work orders préventifs.
 Preventive Work Orders = 
 CALCULATE(
     COUNTROWS(work_orders),
-    work_orders[maintenance_type] = "preventive"
+    fact_work_orders[maintenance_type] = "preventive"
 )
 ```
 
@@ -355,7 +355,7 @@ Work orders correctifs.
 Corrective Work Orders = 
 CALCULATE(
     COUNTROWS(work_orders),
-    work_orders[maintenance_type] = "corrective"
+    fact_work_orders[maintenance_type] = "corrective"
 )
 ```
 
@@ -389,7 +389,7 @@ Heures de travail moyennes par WO.
 ```dax
 Avg Labor Hours per WO = 
 DIVIDE(
-    SUM(work_orders[labor_hours]),
+    SUM(fact_work_orders[labor_hours]),
     COUNTROWS(work_orders),
     BLANK()
 )
@@ -406,7 +406,7 @@ Coût total de maintenance.
 
 ```dax
 Total Maintenance Cost = 
-SUM(work_orders[parts_cost_eur]) + SUM(work_orders[labor_cost_eur])
+SUM(fact_work_orders[parts_cost_eur]) + SUM(fact_work_orders[labor_cost_eur])
 ```
 
 **Format:** Currency (EUR)
@@ -454,7 +454,7 @@ Durée moyenne des arrêts.
 
 ```dax
 Avg Downtime Duration = 
-AVERAGE(downtime_events[duration_min])
+AVERAGE(fact_downtime_events[duration_min])
 ```
 
 **Format:** Minutes
@@ -470,7 +470,7 @@ Downtime par raison (top).
 Downtime by Reason = 
 CALCULATE(
     [Total Downtime],
-    ALLEXCEPT(downtime_events, downtime_events[reason])
+    ALLEXCEPT(downtime_events, fact_downtime_events[reason])
 )
 ```
 
@@ -490,7 +490,7 @@ CALCULATE(
     [Total Downtime],
     FILTER(
         ALL(assets),
-        assets[criticality] = "critical"
+        dim_assets[criticality] = "critical"
     )
 )
 ```
@@ -508,7 +508,7 @@ Coût total des arrêts.
 
 ```dax
 Total Downtime Cost = 
-SUM(downtime_events[impact_cost_eur])
+SUM(fact_downtime_events[impact_cost_eur])
 ```
 
 **Format:** Currency (EUR)
@@ -523,7 +523,7 @@ Coût total du rebut.
 
 ```dax
 Total Scrap Cost = 
-SUM(production_batches[scrap_qty]) * 8000
+SUM(fact_production_batches[scrap_qty]) * 8000
 ```
 
 **Format:** Currency (EUR)
@@ -538,7 +538,7 @@ Coût total du retravail.
 
 ```dax
 Total Rework Cost = 
-SUM(production_batches[rework_qty]) * 2000
+SUM(fact_production_batches[rework_qty]) * 2000
 ```
 
 **Format:** Currency (EUR)
@@ -603,7 +603,7 @@ OEE filtré par criticité asset.
 OEE by Criticality = 
 CALCULATE(
     [OEE],
-    ALLEXCEPT(assets, assets[criticality])
+    ALLEXCEPT(assets, dim_assets[criticality])
 )
 ```
 
@@ -621,7 +621,7 @@ MTTR par niveau de criticité.
 MTTR by Criticality = 
 CALCULATE(
     [MTTR],
-    ALLEXCEPT(assets, assets[criticality])
+    ALLEXCEPT(assets, dim_assets[criticality])
 )
 ```
 
@@ -639,7 +639,7 @@ Downtime par niveau de criticité.
 Downtime by Criticality = 
 CALCULATE(
     [Total Downtime],
-    ALLEXCEPT(assets, assets[criticality])
+    ALLEXCEPT(assets, dim_assets[criticality])
 )
 ```
 
@@ -678,10 +678,10 @@ Top 5 raisons de downtime (cumul).
 
 ```dax
 Downtime Pareto = 
-VAR CurrentReason = SELECTEDVALUE(downtime_events[reason])
+VAR CurrentReason = SELECTEDVALUE(fact_downtime_events[reason])
 VAR AllReasons = 
     ADDCOLUMNS(
-        VALUES(downtime_events[reason]),
+        VALUES(fact_downtime_events[reason]),
         "TotalDowntime", [Total Downtime]
     )
 VAR Top5 = 
