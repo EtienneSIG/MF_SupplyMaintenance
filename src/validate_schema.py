@@ -45,7 +45,7 @@ class SchemaValidator:
         print("--- Validation Production Tables ---")
         
         # assets (CRITIQUE pour OEE)
-        assets = self.load_csv('production/assets.csv')
+        assets = self.load_csv('production/dim_assets.csv')
         if assets is not None:
             self.check_columns(assets, 'assets', [
                 'asset_id', 'asset_name', 'station_id', 'asset_type',
@@ -66,7 +66,7 @@ class SchemaValidator:
                     print(f"  ✅ assets.criticality correct: {actual_criticality}")
         
         # downtime_events (CRITIQUE pour Availability)
-        downtime = self.load_csv('production/downtime_events.csv')
+        downtime = self.load_csv('production/fact_downtime_events.csv')
         if downtime is not None:
             self.check_columns(downtime, 'downtime_events', [
                 'downtime_id', 'asset_id', 'start_time', 'end_time',
@@ -82,7 +82,7 @@ class SchemaValidator:
                     )
         
         # production_batches
-        batches = self.load_csv('production/production_batches.csv')
+        batches = self.load_csv('production/fact_production_batches.csv')
         if batches is not None:
             self.check_columns(batches, 'production_batches', [
                 'batch_id', 'line_id', 'product_id', 'start_actual',
@@ -90,7 +90,7 @@ class SchemaValidator:
             ])
         
         # quality_checks
-        quality = self.load_csv('production/quality_checks.csv')
+        quality = self.load_csv('production/fact_quality_checks.csv')
         if quality is not None:
             self.check_columns(quality, 'quality_checks', [
                 'check_id', 'batch_id', 'check_at', 'check_type',
@@ -104,7 +104,7 @@ class SchemaValidator:
         print("--- Validation Maintenance Tables ---")
         
         # work_orders (CRITIQUE pour MTTR)
-        wo = self.load_csv('maintenance/work_orders.csv')
+        wo = self.load_csv('maintenance/fact_work_orders.csv')
         if wo is not None:
             self.check_columns(wo, 'work_orders', [
                 'work_order_id', 'asset_id', 'failure_mode', 'priority',
@@ -118,7 +118,7 @@ class SchemaValidator:
                 print(f"  ℹ️  Failure modes: {len(failure_modes)} types trouvés")
         
         # maintenance_actions
-        actions = self.load_csv('maintenance/maintenance_actions.csv')
+        actions = self.load_csv('maintenance/fact_maintenance_actions.csv')
         if actions is not None:
             self.check_columns(actions, 'maintenance_actions', [
                 'action_id', 'work_order_id', 'action_type', 'description',
@@ -126,7 +126,7 @@ class SchemaValidator:
             ])
         
         # technicians
-        techs = self.load_csv('maintenance/technicians.csv')
+        techs = self.load_csv('maintenance/dim_technicians.csv')
         if techs is not None:
             self.check_columns(techs, 'technicians', [
                 'technician_id', 'name', 'specialization', 'hourly_rate_eur'
@@ -139,9 +139,9 @@ class SchemaValidator:
         print("--- Validation Relations (Foreign Keys) ---")
         
         # Charger les tables principales
-        assets = self.load_csv('production/assets.csv')
-        downtime = self.load_csv('production/downtime_events.csv')
-        wo = self.load_csv('maintenance/work_orders.csv')
+        assets = self.load_csv('production/dim_assets.csv')
+        downtime = self.load_csv('production/fact_downtime_events.csv')
+        wo = self.load_csv('maintenance/fact_work_orders.csv')
         
         if assets is None or downtime is None or wo is None:
             self.errors.append("Impossible de valider les relations: tables manquantes")
